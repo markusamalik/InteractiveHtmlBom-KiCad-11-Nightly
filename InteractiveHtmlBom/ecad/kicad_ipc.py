@@ -55,29 +55,27 @@ class IpcApiParser(EcadParser):
 
     @staticmethod
     def _get_footprints_compat(board):
-        """Read footprints with older kipy builds used by KiCad nightlies.
-
-        KiCad 10.99 can include ReferencePoint marker objects inside a
-        footprint. kicad-python 0.7/0.8 predates that harmless editor-only
-        type and otherwise aborts while unwrapping the whole footprint. iBOM
-        does not render or export reference point markers, so skip exactly
-        that one type. Any other unknown IPC object remains a hard error.
-        """
+        """Skip unsupported footprint markers and 3D bodies in the 2D export."""
         from kipy import board_types
 
-        if hasattr(board_types_pb2, "ReferencePoint"):
+        # Older kipy versions abort while unwrapping a whole footprint if
+        # any child type is missing. Both of these types are unused by iBOM.
+        unsupported_urls = {
+            "type.googleapis.com/kiapi.board.types." + name
+            for name in ("ReferencePoint", "Body3D")
+            if not hasattr(board_types_pb2, name)
+        }
+        if not unsupported_urls:
             return list(board.get_footprints())
 
-        reference_point_url = (
-            "type.googleapis.com/kiapi.board.types.ReferencePoint")
         original_unwrap = board_types.unwrap
 
-        def unwrap_without_reference_points(message):
-            if getattr(message, "type_url", "") == reference_point_url:
+        def unwrap_footprint_item(message):
+            if message.type_url in unsupported_urls:
                 return None
             return original_unwrap(message)
 
-        board_types.unwrap = unwrap_without_reference_points
+        board_types.unwrap = unwrap_footprint_item
         try:
             footprints = list(board.get_footprints())
         finally:
