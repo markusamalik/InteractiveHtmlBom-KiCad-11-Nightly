@@ -11,16 +11,17 @@ the board, which is especially useful for hand assembly and troubleshooting.
 
 This fork is based on InteractiveHtmlBom 2.12.0 and the KiCad IPC API work from
 [upstream pull request #555](https://github.com/openscopeproject/InteractiveHtmlBom/pull/555).
-It adds a narrow compatibility fix for the `ReferencePoint` objects emitted by
-newer KiCad nightlies, as well as persistent error logging for plugin startup
-and generation failures.
+It handles `ReferencePoint` and `Body3D` footprint items from newer KiCad
+nightlies and can export the saved board when Windows routes the plugin to
+another KiCad session.
 
 ## Current status
 
-- Tested on Windows with KiCad Nightly 10.99.0.
-- Keeps the existing toolbar action, settings dialog and generated HTML layout.
-- Successfully generated a BOM from a real board with 141 footprints.
-- The generated HTML opened successfully in a browser.
+- Tested on Windows with KiCad Nightly 10.99.0.55982.
+- The toolbar action generated HTML for a 133-footprint board after a Windows
+  IPC connection failure. The resulting BOM opened in a browser.
+- The settings dialog is available with wxPython. Without wxPython, iBOM uses
+  the saved project settings or defaults and generates the HTML directly.
 - The legacy SWIG backend remains present for older KiCad installations.
 
 Nightly APIs can change without notice. See [NIGHTLY_PATCH.md](NIGHTLY_PATCH.md)
@@ -28,7 +29,7 @@ for implementation details, limitations and the exact compatibility changes.
 
 ## Installation
 
-1. Download the latest release ZIP, or use GitHub's **Code → Download ZIP**.
+1. Download the ZIP from [GitHub Releases](https://github.com/markusamalik/InteractiveHtmlBom-KiCad-11-Nightly/releases/latest).
 2. Extract it into your KiCad user plugin directory. For KiCad 10.99 on
    Windows, the usual location is:
 
@@ -36,7 +37,9 @@ for implementation details, limitations and the exact compatibility changes.
    %USERPROFILE%\Documents\KiCad\10.99\plugins\InteractiveHtmlBom-KiCad-11-Nightly
    ```
 
-3. Verify that `plugin.json` is directly inside that folder.
+3. If you already have this fork installed, update the existing copy. Use one
+   installation under `plugins` or `3rdparty` and verify that `plugin.json`
+   is directly inside its folder.
 4. In KiCad, enable the API server under **Preferences → Plugins**.
 5. Restart the PCB Editor.
 
@@ -46,14 +49,20 @@ listed in `requirements.txt`.
 ## Usage
 
 Open a board in the PCB Editor and click **Generate Interactive HTML BOM** in
-the toolbar, or start it from the external plugins menu. The normal iBOM
-settings dialog opens and the generated HTML file is written to the selected
-output folder.
+the toolbar, or start it from the external plugins menu. The generated HTML
+is written to the configured output folder, which defaults to `bom` beside
+the board file.
 
 The output is a single, self-contained HTML file and does not need an internet
 connection.
 
 ## Troubleshooting
+
+When Windows shares the API endpoint between KiCad sessions, iBOM can read the
+saved board through a separate `kicad-cli api-server` process. If iBOM asks
+you to save, press **Ctrl+S** and click the toolbar icon again. If the board
+cannot be matched to the launching session, save your work, close all KiCad
+windows and reopen the desired project.
 
 If the window appears briefly and closes, inspect the persistent log file:
 
